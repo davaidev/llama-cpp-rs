@@ -534,6 +534,23 @@ impl LlamaModelParams {
         self
     }
 
+    /// sets `no_host` (`--no-host`): weights a GPU device does not hold go
+    /// to the CPU's own buffer types, including the repacked ones, instead
+    /// of the GPU backend's pinned host buffer. A model whose routed experts
+    /// run on the CPU computes them far faster from the repacked buffer than
+    /// from pinned host memory.
+    #[must_use]
+    pub fn with_no_host(mut self, no_host: bool) -> Self {
+        self.params.no_host = no_host;
+        self
+    }
+
+    /// Get `no_host`; see [`Self::with_no_host`].
+    #[must_use]
+    pub fn no_host(&self) -> bool {
+        self.params.no_host
+    }
+
     /// sets `vocab_only`
     #[must_use]
     pub fn with_vocab_only(mut self, vocab_only: bool) -> Self {
