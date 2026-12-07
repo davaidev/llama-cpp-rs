@@ -707,4 +707,34 @@ impl LlamaContextParams {
     pub fn kv_unified(&self) -> bool {
         self.context_params.kv_unified
     }
+
+    /// Set the MoE expert cache: `size_bytes` of device memory that keeps the
+    /// most used routed experts of layers whose experts live in host memory
+    /// (`--moe-cache-mib`), and the share of cache misses the CPU computes
+    /// instead of uploading (`--moe-cache-cpu-share`, `0.0` uploads every
+    /// miss). `0` bytes disables the cache. Experimental in llama.cpp.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use llama_cpp_2::context::params::LlamaContextParams;
+    /// let params = LlamaContextParams::default().with_moe_cache(8 << 30, 0.0);
+    /// assert_eq!(params.moe_cache(), (8 << 30, 0.0));
+    /// ```
+    #[must_use]
+    pub fn with_moe_cache(mut self, size_bytes: usize, cpu_share: f32) -> Self {
+        self.context_params.moe_cache_size = size_bytes;
+        self.context_params.moe_cache_cpu_share = cpu_share;
+        self
+    }
+
+    /// The MoE expert cache size in bytes and its CPU share; see
+    /// [`Self::with_moe_cache`].
+    #[must_use]
+    pub fn moe_cache(&self) -> (usize, f32) {
+        (
+            self.context_params.moe_cache_size,
+            self.context_params.moe_cache_cpu_share,
+        )
+    }
 }
