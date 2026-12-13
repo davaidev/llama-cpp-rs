@@ -1183,26 +1183,32 @@ fn main() {
         println!("cargo:rustc-link-lib=dylib=mkl_rt");
     }
 
-    // MTMD depends on the hashing functionality.
+    // MTMD links two vendored static libraries: `vendor::hash` and, since
+    // llama.cpp b13235, `vendor::wuffs` (image decoding used by
+    // `mtmd_helper_get_media_meta`). MSVC keeps the whole mtmd-helper object
+    // and fails with LNK1120 without wuffs; ld64 dead-strips it, which hid the
+    // gap on macOS. The other mtmd vendor deps are header-only.
     if cfg!(feature = "mtmd") && !build_shared_libs {
-        let dir = build_dir
-            .join("build")
-            .join("vendor")
-            .join("hash")
-            .join("**");
-        let vendor_hash_libs = extract_lib_names(&dir, &target_os, false);
-        assert_eq!(
-            vendor_hash_libs.len(),
-            1,
-            "unknown vendor-hash archive found in {dir:?}: {vendor_hash_libs:?}",
-        );
+        for vendor in ["hash", "wuffs"] {
+            let dir = build_dir
+                .join("build")
+                .join("vendor")
+                .join(vendor)
+                .join("**");
+            let vendor_libs = extract_lib_names(&dir, &target_os, false);
+            assert_eq!(
+                vendor_libs.len(),
+                1,
+                "unknown vendor-{vendor} archive found in {dir:?}: {vendor_libs:?}",
+            );
 
-        let lib = &vendor_hash_libs[0];
-        println!(
-            "cargo:rustc-link-search=native={}",
-            lib.parent().unwrap().display()
-        );
-        println!("cargo:rustc-link-lib=static={}", lib_name(lib));
+            let lib = &vendor_libs[0];
+            println!(
+                "cargo:rustc-link-search=native={}",
+                lib.parent().unwrap().display()
+            );
+            println!("cargo:rustc-link-lib=static={}", lib_name(lib));
+        }
     }
 
     // Link libraries
